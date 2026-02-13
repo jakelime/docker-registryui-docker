@@ -1,0 +1,51 @@
+# This `docker-compose.yml` is an example
+# configuration file for setting up the Docker registry and its UI.
+# NOT for use inside this repo, this is meant to be used as sub-repo.
+
+services:
+  dk_registry:
+    container_name: ${PROJECT_NAME:-prj}_dk_registry
+    build:
+      context: ./src-registry
+      args:
+        url_docker: ${url_docker_index:-docker.io}
+    environment:
+      - REGISTRY_HTTP_SECRET=${DOCKER_REGISTRY_HTTP_SECRET:-6e271f338b1d9b3bcd58e934463304596a6b6cb5af8ed9b30c1174e0a3a0185c}
+      - REGISTRY_STORAGE_DELETE_ENABLED=true
+    volumes:
+      - data_dkregistry:/var/lib/registry
+    networks:
+      - appnet
+
+  dk_registryui:
+    container_name: ${PROJECT_NAME:-prj}_dk_registry_ui
+    build:
+      context: ./src-registryui
+      args:
+        url_docker: ${url_docker_index:-docker.io}
+    environment:
+      - REGISTRY_TITLE=${DOCKER_REGISTRY_TITLE:-MyDkReg}
+      - SINGLE_REGISTRY=true
+      - DELETE_IMAGES=true
+      - CATALOG_ELEMENTS_LIMIT=1000
+      - TAGLIST_PAGE_SIZE=100
+      - CATALOG_MAX_BRANCHES=1
+      - CATALOG_MIN_BRANCHES=1
+      - SHOW_CATALOG_NB_TAGS=true
+      - SHOW_CONTENT_DIGEST=true
+    volumes:
+      - ./src-registryui/certs/fullchain.pem:/etc/nginx/certs/fullchain.pem
+      - ./src-registryui/certs/privkey.pem:/etc/nginx/certs/privkey.pem
+    ports:
+      - "${DOCKER_REGISTRY_PORT:-443}:443"
+    depends_on:
+      - dk_registry
+    networks:
+      - appnet
+
+volumes:
+  data_dkregistry:
+    name: data_dkregistry
+
+networks:
+  appnet:
